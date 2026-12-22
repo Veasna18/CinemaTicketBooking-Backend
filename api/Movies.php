@@ -1,27 +1,5 @@
+
 <?php
-
-$allowedOrigins = [
-    'https://cinema-tecker-booking-frontend.vercel.app',
-    'http://localhost:5173',
-    'http://localhost:3000',
-];
-
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if (in_array($origin, $allowedOrigins, true)) {
-    header("Access-Control-Allow-Origin: $origin");
-    header("Vary: Origin");
-}
-
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
-header('Access-Control-Allow-Credentials: true');
-
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
-
-// declare(strict_types=1);
 
 require_once __DIR__ . '/cors.php';
 require_once __DIR__ . '/connect.php';
@@ -34,7 +12,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 try {
     $pdo = db();
 
-    // Optional query parameters
     $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
     $search = trim((string)($_GET['search'] ?? ''));
     $genre = trim((string)($_GET['genre'] ?? ''));
@@ -47,23 +24,14 @@ try {
         respond(['error' => 'Search parameters are too long'], 400);
     }
 
-    // Retrieve one movie by ID
     if ($id !== null && $id !== false) {
         $stmt = $pdo->prepare(
             "SELECT
-                MovieID,
-                Title,
-                Description,
-                Genre,
-                DurationMinutes,
-                Rating,
-                PosterURL,
-                BannerURL,
-                ReleaseDate,
-                Origin
+                MovieID, Title, Description, Genre,
+                DurationMinutes, Rating, PosterURL,
+                BannerURL, ReleaseDate, Origin
              FROM Movies
-             WHERE MovieID = ?
-               AND IsActive = 1"
+             WHERE MovieID = ? AND IsActive = 1"
         );
 
         $stmt->execute([$id]);
@@ -76,19 +44,11 @@ try {
         respond(['movie' => $movie]);
     }
 
-    // Retrieve all movies, with optional search and genre filters
     $sql = "
         SELECT
-            MovieID,
-            Title,
-            Description,
-            Genre,
-            DurationMinutes,
-            Rating,
-            PosterURL,
-            BannerURL,
-            ReleaseDate,
-            Origin
+            MovieID, Title, Description, Genre,
+            DurationMinutes, Rating, PosterURL,
+            BannerURL, ReleaseDate, Origin
         FROM Movies
         WHERE IsActive = 1
     ";
@@ -125,6 +85,7 @@ try {
         'success' => false,
         'error' => 'Unable to retrieve movies from the database'
     ], 500);
+
 } catch (Throwable $e) {
     error_log($e->getMessage());
 
