@@ -48,7 +48,7 @@ try {
 
     echo json_encode([
         'success' => false,
-        'error' => 'SQL Server connection failed.',
+        'error' =>         'Database connection failed.',
         'details' => $e->getMessage(),
     ]);
 

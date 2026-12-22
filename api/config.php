@@ -1,9 +1,9 @@
 <?php
 
-const DB_HOST = '127.0.0.1';
-const DB_PORT = '3306';
-const DB_NAME = 'CinemaTaket';
-const DB_USER = 'root';
-const DB_PASS = '';
+define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+define('DB_PORT', getenv('DB_PORT') ?: '3306');
+define('DB_NAME', getenv('DB_NAME') ?: 'CinemaTaket');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
 
-const ALLOWED_ORIGIN = 'http://localhost:5173';
+define('ALLOWED_ORIGIN', getenv('ALLOWED_ORIGIN') ?: 'https://cinema-tecker-booking-frontend.vercel.app');

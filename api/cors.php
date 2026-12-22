@@ -1,10 +1,20 @@
 <?php
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://cinema-tecker-booking-frontend.vercel.app',
+];
+$configuredOrigin = getenv('ALLOWED_ORIGIN');
+if ($configuredOrigin) {
+    $allowedOrigins[] = rtrim($configuredOrigin, '/');
+}
+$isAllowedOrigin = in_array($origin, $allowedOrigins, true);
 $isLocalOrigin = (bool)preg_match(
     '#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#i',
     $origin
 );
-if ($isLocalOrigin) {
+if ($isAllowedOrigin || $isLocalOrigin) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
 }

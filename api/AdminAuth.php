@@ -3,7 +3,19 @@
 
 // AdminAuth is called directly by the browser, so it must handle CORS itself.
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if (preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#i', $origin)) {
+$allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://cinema-tecker-booking-frontend.vercel.app',
+];
+$configuredOrigin = getenv('ALLOWED_ORIGIN');
+if ($configuredOrigin) {
+    $allowedOrigins[] = rtrim($configuredOrigin, '/');
+}
+if (
+    in_array($origin, $allowedOrigins, true) ||
+    preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#i', $origin)
+) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
 }
