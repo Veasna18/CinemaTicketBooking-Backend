@@ -36,7 +36,7 @@ try {
         $stmt = $conn->query("
             SELECT ConcessionID, Name, Description, Price,
                    ImageURL, IsAvailable
-            FROM dbo.Concessions
+            FROM Concessions
             ORDER BY Name
         ");
 
@@ -78,7 +78,7 @@ try {
         }
 
         $stmt = $conn->prepare("
-            UPDATE dbo.Concessions
+            UPDATE Concessions
             SET IsAvailable = ?
             WHERE ConcessionID = ?
         ");
@@ -86,7 +86,7 @@ try {
 
         if (!$stmt->rowCount()) {
             $check = $conn->prepare(
-                "SELECT COUNT(*) FROM dbo.Concessions WHERE ConcessionID = ?"
+                "SELECT COUNT(*) FROM Concessions WHERE ConcessionID = ?"
             );
             $check->execute([$id]);
 
@@ -145,7 +145,7 @@ try {
 
     if ($action === 'create') {
         $stmt = $conn->prepare("
-            INSERT INTO dbo.Concessions
+            INSERT INTO Concessions
                 (Name, Description, Price, ImageURL, IsAvailable)
             VALUES (?, ?, ?, ?, ?)
         ");
@@ -176,7 +176,7 @@ try {
     }
 
     $stmt = $conn->prepare("
-        UPDATE dbo.Concessions
+        UPDATE Concessions
         SET Name = ?, Description = ?, Price = ?,
             ImageURL = ?, IsAvailable = ?
         WHERE ConcessionID = ?

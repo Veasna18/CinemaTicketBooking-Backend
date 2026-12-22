@@ -18,7 +18,7 @@ try {
     $showStmt = $pdo->prepare(
         "SELECT sh.ShowtimeID, sh.MovieID, sh.StartTime, sh.TicketPrice,
                 sh.Status, h.HallName, m.Title,
-                CASE WHEN sh.StartTime > SYSDATETIME() THEN 1 ELSE 0 END AS HasNotStarted
+                CASE WHEN sh.StartTime > NOW() THEN 1 ELSE 0 END AS HasNotStarted
          FROM Showtimes sh
          JOIN Halls h ON h.HallID = sh.HallID
          JOIN Movies m ON m.MovieID = sh.MovieID

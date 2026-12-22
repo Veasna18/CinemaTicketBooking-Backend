@@ -52,13 +52,13 @@ try {
                 m.DurationMinutes,
                 h.HallName,
                 (SELECT COUNT(*)
-                 FROM dbo.BookingSeats bs
-                 INNER JOIN dbo.Bookings b ON b.BookingID = bs.BookingID
+                 FROM BookingSeats bs
+                 INNER JOIN Bookings b ON b.BookingID = bs.BookingID
                  WHERE bs.ShowtimeID = st.ShowtimeID
                    AND b.Status = 'Confirmed') AS BookedSeats
-            FROM dbo.Showtimes st
-            INNER JOIN dbo.Movies m ON m.MovieID = st.MovieID
-            INNER JOIN dbo.Halls h ON h.HallID = st.HallID
+            FROM Showtimes st
+            INNER JOIN Movies m ON m.MovieID = st.MovieID
+            INNER JOIN Halls h ON h.HallID = st.HallID
             ORDER BY st.StartTime DESC
         ";
 
@@ -66,13 +66,13 @@ try {
 
         $movies = $conn->query("
             SELECT MovieID, Title, DurationMinutes, IsActive
-            FROM dbo.Movies
+            FROM Movies
             ORDER BY Title
         ")->fetchAll(PDO::FETCH_ASSOC);
 
         $halls = $conn->query("
             SELECT HallID, HallName, TotalRows, SeatsPerRow
-            FROM dbo.Halls
+            FROM Halls
             ORDER BY HallName
         ")->fetchAll(PDO::FETCH_ASSOC);
 
@@ -120,7 +120,7 @@ try {
         }
 
         $stmt = $conn->prepare("
-            SELECT DurationMinutes FROM dbo.Movies
+            SELECT DurationMinutes FROM Movies
             WHERE MovieID = ? AND IsActive = 1
         ");
         $stmt->execute([$movieId]);
@@ -133,7 +133,7 @@ try {
             ]);
         }
 
-        $stmt = $conn->prepare("SELECT COUNT(*) FROM dbo.Halls WHERE HallID = ?");
+        $stmt = $conn->prepare("SELECT COUNT(*) FROM Halls WHERE HallID = ?");
         $stmt->execute([$hallId]);
 
         if ((int)$stmt->fetchColumn() === 0) {
@@ -175,27 +175,28 @@ try {
         }
 
         $overlap = $conn->prepare("
-            SELECT TOP 1 st.StartTime
-            FROM dbo.Showtimes st
-            INNER JOIN dbo.Movies m ON m.MovieID = st.MovieID
+            SELECT st.StartTime
+            FROM Showtimes st
+            INNER JOIN Movies m ON m.MovieID = st.MovieID
             WHERE st.HallID = ?
               AND st.Status <> 'Cancelled'
-              AND st.StartTime < DATEADD(MINUTE, ?, ?)
-              AND DATEADD(MINUTE, m.DurationMinutes, st.StartTime) > ?
+              AND st.StartTime < DATE_ADD(?, INTERVAL ? MINUTE)
+              AND DATE_ADD(st.StartTime, INTERVAL m.DurationMinutes MINUTE) > ?
+            LIMIT 1
         ");
 
         $conn->beginTransaction();
 
         try {
             $insert = $conn->prepare("
-                INSERT INTO dbo.Showtimes
+                INSERT INTO Showtimes
                     (MovieID, HallID, StartTime, TicketPrice, Status)
                 VALUES (?, ?, ?, ?, 'Scheduled')
             ");
 
             foreach ($dates as $date) {
                 $start = $date->format('Y-m-d H:i:s');
-                $overlap->execute([$hallId, $duration, $start, $start]);
+                $overlap->execute([$hallId, $start, $duration, $start]);
                 $clash = $overlap->fetchColumn();
 
                 if ($clash !== false) {
@@ -266,7 +267,7 @@ try {
 
         $check = $conn->prepare("
             SELECT COUNT(*)
-            FROM dbo.Movies
+            FROM Movies
             WHERE MovieID = ? AND IsActive = 1
         ");
         $check->execute([$movieId]);
@@ -279,7 +280,7 @@ try {
         }
 
         $check = $conn->prepare("
-            SELECT COUNT(*) FROM dbo.Halls WHERE HallID = ?
+            SELECT COUNT(*) FROM Halls WHERE HallID = ?
         ");
         $check->execute([$hallId]);
 
@@ -292,7 +293,7 @@ try {
 
         if ($action === 'create') {
             $stmt = $conn->prepare("
-                INSERT INTO dbo.Showtimes
+                INSERT INTO Showtimes
                     (MovieID, HallID, StartTime, TicketPrice, Status)
                 VALUES (?, ?, ?, ?, ?)
             ");
@@ -319,7 +320,7 @@ try {
         }
 
         $stmt = $conn->prepare("
-            UPDATE dbo.Showtimes
+            UPDATE Showtimes
             SET MovieID = ?, HallID = ?, StartTime = ?,
                 TicketPrice = ?, Status = ?
             WHERE ShowtimeID = ?
@@ -353,7 +354,7 @@ try {
             // Same lock Booking.php takes, so nobody can book while we cancel.
             $stmt = $conn->prepare("
                 SELECT Status
-                FROM dbo.Showtimes WITH (UPDLOCK, HOLDLOCK)
+                FROM Showtimes
                 WHERE ShowtimeID = ?
             ");
             $stmt->execute([$id]);
@@ -377,7 +378,7 @@ try {
 
             $stmt = $conn->prepare("
                 SELECT COUNT(*)
-                FROM dbo.Bookings
+                FROM Bookings
                 WHERE ShowtimeID = ? AND Status = 'Confirmed'
             ");
             $stmt->execute([$id]);
@@ -394,7 +395,7 @@ try {
             }
 
             $stmt = $conn->prepare("
-                UPDATE dbo.Showtimes
+                UPDATE Showtimes
                 SET Status = 'Cancelled'
                 WHERE ShowtimeID = ?
             ");
@@ -429,9 +430,9 @@ try {
 
         $stmt = $conn->prepare("
             SELECT
-                (SELECT COUNT(*) FROM dbo.Bookings
+                (SELECT COUNT(*) FROM Bookings
                  WHERE ShowtimeID = ?) AS BookingCount,
-                (SELECT COUNT(*) FROM dbo.BookingSeats
+                (SELECT COUNT(*) FROM BookingSeats
                  WHERE ShowtimeID = ?) AS SeatCount
         ");
         $stmt->execute([$id, $id]);
@@ -453,7 +454,7 @@ try {
         }
 
         $stmt = $conn->prepare("
-            DELETE FROM dbo.Showtimes WHERE ShowtimeID = ?
+            DELETE FROM Showtimes WHERE ShowtimeID = ?
         ");
         $stmt->execute([$id]);
 
@@ -471,9 +472,8 @@ try {
 } catch (PDOException $e) {
     error_log('AdminShowtimes database error: ' . $e->getMessage());
 
-    // pdo_sqlsrv puts the native SQL Server error number in errorInfo[1];
     // it is not part of the message text.
-    $status = in_array((int)($e->errorInfo[1] ?? 0), [2601, 2627], true) ? 409 : 500;
+    $status = (int)($e->errorInfo[1] ?? 0) === 1062 ? 409 : 500;
 
     showtimeResponse($status, [
         'success' => false,

@@ -9,7 +9,7 @@ try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $stmt = $pdo->query(
             "SELECT AdminID, Username, DisplayName, Role, IsActive, CreatedAt
-             FROM dbo.AdminUsers
+             FROM AdminUsers
              ORDER BY CreatedAt DESC"
         );
         respond(['success' => true, 'users' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
@@ -36,7 +36,7 @@ try {
     }
 
     $stmt = $pdo->prepare(
-        "INSERT INTO dbo.AdminUsers (Username, PasswordHash, DisplayName, Role, IsActive)
+        "INSERT INTO AdminUsers (Username, PasswordHash, DisplayName, Role, IsActive)
          VALUES (?, ?, ?, 'admin', 1)"
     );
     $stmt->execute([$username, password_hash($password, PASSWORD_DEFAULT), $displayName]);
@@ -44,7 +44,7 @@ try {
     respond(['success' => true, 'message' => 'Admin user created successfully.'], 201);
 } catch (PDOException $e) {
     error_log('AdminUsers database error: ' . $e->getMessage());
-    if (in_array((int)($e->errorInfo[1] ?? 0), [2601, 2627], true)) {
+    if ((int)($e->errorInfo[1] ?? 0) === 1062) {
         respond(['success' => false, 'error' => 'That username already exists.'], 409);
     }
     respond(['success' => false, 'error' => 'Unable to create admin user.'], 500);

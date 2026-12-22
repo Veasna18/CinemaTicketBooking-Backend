@@ -47,12 +47,12 @@ try {
                 st.StartTime,
                 h.HallName,
                 COALESCE(seats.SeatLabels, '') AS Seats
-            FROM dbo.Bookings b
-            INNER JOIN dbo.Showtimes st
+            FROM Bookings b
+            INNER JOIN Showtimes st
                 ON st.ShowtimeID = b.ShowtimeID
-            INNER JOIN dbo.Movies m
+            INNER JOIN Movies m
                 ON m.MovieID = st.MovieID
-            INNER JOIN dbo.Halls h
+            INNER JOIN Halls h
                 ON h.HallID = st.HallID
             OUTER APPLY (
                 SELECT STRING_AGG(
@@ -62,8 +62,8 @@ try {
                     ),
                     ', '
                 ) AS SeatLabels
-                FROM dbo.BookingSeats bs
-                INNER JOIN dbo.Seats s ON s.SeatID = bs.SeatID
+                FROM BookingSeats bs
+                INNER JOIN Seats s ON s.SeatID = bs.SeatID
                 WHERE bs.BookingID = b.BookingID
             ) seats
             ORDER BY b.BookingDate DESC
@@ -117,7 +117,7 @@ try {
     // Lock the booking to prevent simultaneous cancellation requests.
     $stmt = $conn->prepare("
         SELECT BookingID, Status, ShowtimeID
-        FROM dbo.Bookings WITH (UPDLOCK, HOLDLOCK)
+        FROM Bookings
         WHERE BookingID = ?
     ");
     $stmt->execute([$id]);
@@ -147,8 +147,8 @@ try {
     // time, so comparing it with PHP's time() is wrong whenever PHP's
     // date.timezone differs from the SQL Server clock.
     $stmt = $conn->prepare("
-        SELECT CASE WHEN StartTime > SYSDATETIME() THEN 1 ELSE 0 END
-        FROM dbo.Showtimes
+        SELECT CASE WHEN StartTime > NOW() THEN 1 ELSE 0 END
+        FROM Showtimes
         WHERE ShowtimeID = ?
     ");
     $stmt->execute([$booking['ShowtimeID']]);
@@ -170,13 +170,13 @@ try {
      * BookingSeats; see the schema improvement below.
      */
     $stmt = $conn->prepare("
-        DELETE FROM dbo.BookingSeats
+        DELETE FROM BookingSeats
         WHERE BookingID = ?
     ");
     $stmt->execute([$id]);
 
     $stmt = $conn->prepare("
-        UPDATE dbo.Bookings
+        UPDATE Bookings
         SET Status = 'Cancelled'
         WHERE BookingID = ? AND Status = 'Confirmed'
     ");

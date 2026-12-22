@@ -174,7 +174,7 @@ BEGIN
             @HallID,
             CHAR(65 + @Row),
             @Seat,
-            CASE WHEN @Row >= 6 THEN 'Premium' ELSE 'Standard' END
+            CASE WHEN @Row <= 1 THEN 'Premium' ELSE 'Standard' END
         );
         SET @Seat = @Seat + 1;
     END;

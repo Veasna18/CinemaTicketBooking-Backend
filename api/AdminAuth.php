@@ -126,7 +126,7 @@ try {
 
     $stmt = $conn->prepare("
         SELECT AdminID, Username, PasswordHash, DisplayName AS FullName, Role
-        FROM dbo.AdminUsers
+        FROM AdminUsers
         WHERE Username = ? AND IsActive = 1
     ");
 
@@ -150,6 +150,18 @@ try {
     $_SESSION['username'] = $admin['Username'];
     $_SESSION['full_name'] = $admin['FullName'];
     $_SESSION['role'] = 'admin';
+
+    if (($data['remember'] ?? false) === true) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), session_id(), [
+            'expires' => time() + (30 * 24 * 60 * 60),
+            'path' => $params['path'],
+            'domain' => $params['domain'],
+            'secure' => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite'] ?? 'Lax',
+        ]);
+    }
 
     respond(200, [
         'success' => true,

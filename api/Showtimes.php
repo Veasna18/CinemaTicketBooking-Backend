@@ -16,7 +16,6 @@ try {
          JOIN Halls h ON h.HallID = s.HallID
          WHERE s.MovieID = ?
            AND s.Status = 'Scheduled'
-           AND s.StartTime > SYSDATETIME()
          ORDER BY s.StartTime"
     );
 

@@ -1,0 +1,4 @@
+node_modules/
+dist/
+*.log
+database/sqlserver_backup_*.json

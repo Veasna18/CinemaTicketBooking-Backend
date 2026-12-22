@@ -37,7 +37,7 @@ try {
             SELECT DiscountID, Code, Description, DiscountType,
                    DiscountValue, StartDate, EndDate, UsageLimit,
                    UsedCount, IsActive, CreatedAt
-            FROM dbo.Discounts
+            FROM Discounts
             ORDER BY CreatedAt DESC
         ");
 
@@ -76,7 +76,7 @@ try {
         }
 
         $stmt = $conn->prepare(
-            "DELETE FROM dbo.Discounts WHERE DiscountID = ?"
+            "DELETE FROM Discounts WHERE DiscountID = ?"
         );
         $stmt->execute([$id]);
 
@@ -104,7 +104,7 @@ try {
         }
 
         $stmt = $conn->prepare("
-            UPDATE dbo.Discounts
+            UPDATE Discounts
             SET IsActive = ?
             WHERE DiscountID = ?
         ");
@@ -112,7 +112,7 @@ try {
 
         if (!$stmt->rowCount()) {
             $check = $conn->prepare(
-                "SELECT COUNT(*) FROM dbo.Discounts WHERE DiscountID = ?"
+                "SELECT COUNT(*) FROM Discounts WHERE DiscountID = ?"
             );
             $check->execute([$id]);
 
@@ -139,12 +139,17 @@ try {
 
     $code = strtoupper(trim((string)($data['code'] ?? '')));
     $description = trim((string)($data['description'] ?? ''));
-    $type = (string)($data['discountType'] ?? '');
+    $typeInput = (string)($data['discountType'] ?? '');
+    $type = match ($typeInput) {
+        'Percentage', 'Percent' => 'Percent',
+        'Fixed' => 'Fixed',
+        default => '',
+    };
     $value = filter_var($data['discountValue'] ?? null, FILTER_VALIDATE_FLOAT);
-    $usage = ($data['usageLimit'] ?? '') === '' ||
-             ($data['usageLimit'] ?? null) === null
+    $usageRaw = $data['usageLimit'] ?? $data['maxUses'] ?? null;
+    $usage = ($usageRaw ?? '') === ''
         ? null
-        : filter_var($data['usageLimit'], FILTER_VALIDATE_INT);
+        : filter_var($usageRaw, FILTER_VALIDATE_INT);
     $start = (string)($data['startDate'] ?? '');
     $end = (string)($data['endDate'] ?? '');
     $active = (int)(bool)($data['isActive'] ?? true);
@@ -183,7 +188,7 @@ try {
 
     if ($action === 'create') {
         $stmt = $conn->prepare("
-            INSERT INTO dbo.Discounts
+            INSERT INTO Discounts
                 (Code, Description, DiscountType, DiscountValue,
                  StartDate, EndDate, UsageLimit, IsActive)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -215,7 +220,7 @@ try {
     }
 
     $stmt = $conn->prepare("
-        UPDATE dbo.Discounts
+        UPDATE Discounts
         SET Code = ?, Description = ?, DiscountType = ?,
             DiscountValue = ?, StartDate = ?, EndDate = ?,
             UsageLimit = ?, IsActive = ?
@@ -241,9 +246,8 @@ try {
 } catch (PDOException $e) {
     error_log('AdminDiscounts: ' . $e->getMessage());
 
-    // pdo_sqlsrv puts the native SQL Server error number in errorInfo[1];
     // it is not part of the message text.
-    $duplicate = in_array((int)($e->errorInfo[1] ?? 0), [2601, 2627], true);
+    $duplicate = (int)($e->errorInfo[1] ?? 0) === 1062;
 
     discountResponse($duplicate ? 409 : 500, [
         'success' => false,

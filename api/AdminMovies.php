@@ -21,7 +21,7 @@ try {
             "SELECT MovieID, Title, Description, Genre,
                     DurationMinutes, Rating, PosterURL, BannerURL,
                     ReleaseDate, Origin, IsActive
-             FROM dbo.Movies
+             FROM Movies
              ORDER BY MovieID DESC"
         );
 
@@ -43,7 +43,7 @@ try {
 
         // Preserve booking history and foreign-key relationships.
         $stmt = $pdo->prepare(
-            "UPDATE dbo.Movies SET IsActive = 0 WHERE MovieID = ?"
+            "UPDATE Movies SET IsActive = 0 WHERE MovieID = ?"
         );
         $stmt->execute([$id]);
 
@@ -133,15 +133,14 @@ try {
 
     if ($action === 'create') {
         $stmt = $pdo->prepare(
-            "INSERT INTO dbo.Movies
+            "INSERT INTO Movies
                 (Title, Description, Genre, DurationMinutes, Rating,
                  PosterURL, BannerURL, ReleaseDate, Origin, IsActive)
-             OUTPUT INSERTED.MovieID
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
 
         $stmt->execute($params);
-        $movieId = (int) $stmt->fetchColumn();
+        $movieId = (int) $pdo->lastInsertId();
 
         adminResponse([
             'success' => true,
@@ -156,7 +155,7 @@ try {
         }
 
         $stmt = $pdo->prepare(
-            "UPDATE dbo.Movies SET
+            "UPDATE Movies SET
                 Title = ?, Description = ?, Genre = ?,
                 DurationMinutes = ?, Rating = ?, PosterURL = ?,
                 BannerURL = ?, ReleaseDate = ?, Origin = ?, IsActive = ?
@@ -167,7 +166,7 @@ try {
 
         if ($stmt->rowCount() === 0) {
             $check = $pdo->prepare(
-                "SELECT MovieID FROM dbo.Movies WHERE MovieID = ?"
+                "SELECT MovieID FROM Movies WHERE MovieID = ?"
             );
             $check->execute([$id]);
 

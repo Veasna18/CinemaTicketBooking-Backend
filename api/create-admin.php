@@ -32,7 +32,7 @@ if (strlen($password) < 8) {
 }
 
 $stmt = $conn->prepare("
-    INSERT INTO dbo.AdminUsers
+    INSERT INTO AdminUsers
         (Username, PasswordHash, DisplayName, Role, IsActive)
     VALUES (?, ?, ?, 'admin', 1)
 ");

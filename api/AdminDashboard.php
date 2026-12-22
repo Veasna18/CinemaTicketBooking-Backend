@@ -16,20 +16,20 @@ try {
     $sql = "
         SELECT
             (SELECT COUNT(*)
-             FROM dbo.Movies
+             FROM Movies
              WHERE IsActive = 1) AS Movies,
 
             (SELECT COUNT(*)
-             FROM dbo.Showtimes
+             FROM Showtimes
              WHERE Status = 'Scheduled'
-               AND StartTime >= SYSDATETIME()) AS UpcomingShowtimes,
+               AND StartTime >= NOW()) AS UpcomingShowtimes,
 
             (SELECT COUNT(*)
-             FROM dbo.Bookings
+             FROM Bookings
              WHERE Status = 'Confirmed') AS Bookings,
 
             (SELECT COALESCE(SUM(TotalAmount), 0)
-             FROM dbo.Bookings
+             FROM Bookings
              WHERE Status = 'Confirmed') AS Revenue
     ";
 
