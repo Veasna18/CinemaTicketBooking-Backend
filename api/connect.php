@@ -12,7 +12,7 @@ function db(): PDO
 
     if (!extension_loaded('pdo_mysql')) {
         throw new RuntimeException(
-            'pdo_mysql is not enabled in the PHP used by Laragon.'
+            'pdo_mysql is not enabled in the PHP runtime.'
         );
     }
 

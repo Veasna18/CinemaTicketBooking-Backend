@@ -143,9 +143,8 @@ try {
     }
 
     // Do not cancel bookings for screenings that have already started.
-    // Compare inside SQL Server: StartTime is stored in the server's local
-    // time, so comparing it with PHP's time() is wrong whenever PHP's
-    // date.timezone differs from the SQL Server clock.
+    // Compare in MySQL using its NOW() value to keep the server timezone
+    // and the stored screening time consistent.
     $stmt = $conn->prepare("
         SELECT CASE WHEN StartTime > NOW() THEN 1 ELSE 0 END
         FROM Showtimes
